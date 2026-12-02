@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js'
 import { all, create } from 'mathjs'
 
 const math = create(all, {})
@@ -137,11 +138,18 @@ const massToKg: Record<string, number> = { kg: 1, g: 0.001, lb: 0.45359237, oz: 
 export function convertUnit(value: number, from: string, to: string): number {
   const a = from.toLowerCase()
   const b = to.toLowerCase()
-  if (a === 'f' && b === 'c') return clean((value - 32) * 5 / 9)
-  if (a === 'c' && b === 'f') return clean(value * 9 / 5 + 32)
-  if (a in lengthToMeters && b in lengthToMeters) return clean((value * lengthToMeters[a]) / lengthToMeters[b])
-  if (a in massToKg && b in massToKg) return clean((value * massToKg[a]) / massToKg[b])
-  throw new Error(`Unsupported conversion: ${from} to ${to}`)
+  const input = new Decimal(value)
+  let converted: Decimal
+  if (a === b && (a === 'f' || a === 'c')) converted = input
+  else if (a === 'f' && b === 'c') converted = input.minus(32).times(5).div(9)
+  else if (a === 'c' && b === 'f') converted = input.times(9).div(5).plus(32)
+  else if (a in lengthToMeters && b in lengthToMeters) converted = input.times(lengthToMeters[a]).div(lengthToMeters[b])
+  else if (a in massToKg && b in massToKg) converted = input.times(massToKg[a]).div(massToKg[b])
+  else throw new Error(`Unsupported conversion: ${from} to ${to}`)
+
+  // Round decimal ties before converting back to a binary number for display.
+  const rounded = converted.toDecimalPlaces(10, Decimal.ROUND_HALF_UP)
+  return rounded.isZero() ? 0 : rounded.toNumber()
 }
 
 export function financeFutureValue({ pv, rate, periods, pmt = 0 }: { pv: number; rate: number; periods: number; pmt?: number }): number {
