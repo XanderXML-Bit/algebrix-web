@@ -1,0 +1,5 @@
+[
+  { "name": "scaled identity", "matrix": [[1e12, 0], [0, 1e12]] },
+  { "name": "signed off-diagonal", "matrix": [[2e12, -3e12], [4e12, 1e12]] },
+  { "name": "ordinary control", "matrix": [[2, 1], [1, 3]] }
+]

@@ -30,7 +30,8 @@ export function inverse(matrix: Matrix): Matrix {
   const rowScale = matrix.reduce((product, row) => product * Math.hypot(...row), 1)
   if (Math.abs(math.det(matrix) as number) <= 1e-12 * rowScale) throw new Error('No inverse: the determinant is 0, so the matrix is singular.')
   try {
-    return cleanMatrix(math.inv(matrix) as Matrix)
+    // Fixed decimal rounding can erase every entry of a well-conditioned inverse.
+    return math.inv(matrix) as Matrix
   } catch {
     throw new Error('No inverse: the matrix is singular.')
   }
