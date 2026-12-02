@@ -97,14 +97,17 @@ export function linearRegression(x: number[], y: number[]) {
   const meanY = y.reduce((sum, value) => sum + value, 0) / n
   const numerator = x.reduce((sum, value, index) => sum + (value - meanX) * (y[index] - meanY), 0)
   const denominator = x.reduce((sum, value) => sum + (value - meanX) ** 2, 0)
-  if (denominator === 0) throw new Error('Regression needs at least two different x values.')
+  // Averaging repeated decimals can round the mean away from the common value.
+  if (denominator === 0 || x.every(value => value === x[0])) throw new Error('Regression needs at least two different x values.')
+  if (y.every(value => value === y[0])) return { slope: 0, intercept: clean(y[0]), r: null, r2: null }
   const slope = numerator / denominator
   const intercept = meanY - slope * meanX
   const ssTot = y.reduce((sum, value) => sum + (value - meanY) ** 2, 0)
-  const ssRes = y.reduce((sum, value, index) => sum + (value - (slope * x[index] + intercept)) ** 2, 0)
-  // r² is undefined when every y value is the same (no variance to explain).
-  const r2 = ssTot === 0 ? null : clean(1 - ssRes / ssTot)
-  return { slope: clean(slope), intercept: clean(intercept), r: r2 === null ? null : clean(Math.sqrt(Math.max(0, r2))), r2 }
+  const r = ssTot === 0 ? null : numerator / Math.sqrt(denominator) / Math.sqrt(ssTot)
+  return {
+    slope: clean(slope), intercept: clean(intercept),
+    r: r === null ? null : clean(r), r2: r === null ? null : clean(r * r),
+  }
 }
 
 const lengthToMeters: Record<string, number> = { m: 1, km: 1000, cm: 0.01, mm: 0.001, ft: 0.3048, in: 0.0254, mi: 1609.344 }

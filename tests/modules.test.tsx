@@ -151,6 +151,20 @@ describe('statistics', () => {
     expect(screen.getByTestId('stats-mean')).toHaveTextContent('Mean 5 · median 4.5 · population σ 2 · sample s 2.1380899353 · n=8')
   })
 
+  it('shows the descending fit and explains undefined r² for constant y', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'stats' }))
+    type(/regression x values/i, '1, 2, 3, 4')
+    type(/regression y values/i, '9, 4, 6, 1')
+    const result = screen.getByTestId('regression-slope')
+    const decimal = (value: number) => value.toLocaleString()
+    const r2 = (0.7117647059).toLocaleString(undefined, { maximumFractionDigits: 10 })
+    expect(result.textContent).toBe(`Regression slope ${decimal(-2.2)} · intercept ${decimal(10.5)} · r² ${r2}`)
+    type(/regression x values/i, '1, 2, 3')
+    type(/regression y values/i, '0.1, 0.1, 0.1')
+    expect(result.textContent).toBe(`Regression slope 0 · intercept ${decimal(0.1)} · r² undefined (all y values are equal)`)
+  })
+
   it('N22 and N23: a regression error does not hide the summary; identical x is explained', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'stats' }))
