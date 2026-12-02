@@ -151,6 +151,18 @@ describe('statistics', () => {
     expect(screen.getByTestId('stats-mean')).toHaveTextContent('Mean 5 · median 4.5 · population σ 2 · sample s 2.1380899353 · n=8')
   })
 
+  it('shows the translated fit without dropping its half-unit intercept', () => {
+    const offset = 2 ** 52
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'stats' }))
+    type(/regression x values/i, [0, 1, 2, 3].map(x => x + offset).join(', '))
+    type(/regression y values/i, [6, 5, 3, 0].map(y => y - 2 * offset).join(', '))
+    const format = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 10 })
+    expect(screen.getByTestId('regression-slope').textContent).toBe(
+      `Regression slope ${format(-2)} · intercept ${format(6.5)} · r² ${format(20 / 21)}`,
+    )
+  })
+
   it('shows the descending fit and explains undefined r² for constant y', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'stats' }))

@@ -31,5 +31,18 @@ cases = [
     ('constant y', [1, 2, 3], [0.1, 0.1, 0.1]),
     ('constant x', [0.1, 0.1, 0.1], [1, 2, 3]),
 ]
+offset = 2**52
+for label, x, y, x_shift, y_shift in [
+    ('x shift', [1, 2, 3, 4], [9, 4, 6, 1], offset, 0),
+    ('y shift', [0, 1, 2, 3], [6, 5, 3, 0], 0, offset),
+    ('both shifts', [1, 2, 3, 4], [9, 4, 6, 1], offset, offset),
+    ('half-unit intercept', [0, 1, 2, 3], [6, 5, 3, 0], 0, 0),
+    ('translated half-unit intercept', [0, 1, 2, 3], [6, 5, 3, 0], offset, -2 * offset),
+]:
+    shifted_x = [a + x_shift for a in x]
+    shifted_y = [b + y_shift for b in y]
+    assert all(float(v) == v for v in shifted_x + shifted_y)
+    cases.append((label, shifted_x, shifted_y))
+
 rows = [dict(name=name, x=x, y=y, expected=expected_fit(x, y)) for name, x, y in cases]
 print('[\n' + ',\n'.join('  ' + json.dumps(row, allow_nan=False) for row in rows) + '\n]')

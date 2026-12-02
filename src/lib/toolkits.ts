@@ -93,17 +93,25 @@ export function statsSummary(values: number[]) {
 export function linearRegression(x: number[], y: number[]) {
   if (x.length !== y.length || x.length < 2) throw new Error('Regression requires equal x/y arrays with at least two points.')
   const n = x.length
-  const meanX = x.reduce((sum, value) => sum + value, 0) / n
-  const meanY = y.reduce((sum, value) => sum + value, 0) / n
-  const numerator = x.reduce((sum, value, index) => sum + (value - meanX) * (y[index] - meanY), 0)
-  const denominator = x.reduce((sum, value) => sum + (value - meanX) ** 2, 0)
-  // Averaging repeated decimals can round the mean away from the common value.
-  if (denominator === 0 || x.every(value => value === x[0])) throw new Error('Regression needs at least two different x values.')
-  if (y.every(value => value === y[0])) return { slope: 0, intercept: clean(y[0]), r: null, r2: null }
-  const slope = numerator / denominator
-  const intercept = meanY - slope * meanX
-  const ssTot = y.reduce((sum, value) => sum + (value - meanY) ** 2, 0)
-  const r = ssTot === 0 ? null : numerator / Math.sqrt(denominator) / Math.sqrt(ssTot)
+  // Average offsets so a large shared coordinate cannot round away their fractional mean.
+  const x0 = x[0]
+  const y0 = y[0]
+  const meanDX = x.reduce((sum, value) => sum + (value - x0), 0) / n
+  const meanDY = y.reduce((sum, value) => sum + (value - y0), 0) / n
+  let xx = 0, xy = 0, yy = 0
+  for (let i = 0; i < n; i++) {
+    const dx = (x[i] - x0) - meanDX
+    const dy = (y[i] - y0) - meanDY
+    xx += dx * dx
+    xy += dx * dy
+    yy += dy * dy
+  }
+  if (xx === 0 || x.every(value => value === x0)) throw new Error('Regression needs at least two different x values.')
+  if (y.every(value => value === y0)) return { slope: 0, intercept: clean(y0), r: null, r2: null }
+  const slope = xy / xx
+  // Combine the origin terms before adding the local intercept.
+  const intercept = (y0 - slope * x0) + (meanDY - slope * meanDX)
+  const r = yy === 0 ? null : xy / Math.sqrt(xx) / Math.sqrt(yy)
   return {
     slope: clean(slope), intercept: clean(intercept),
     r: r === null ? null : clean(r), r2: r === null ? null : clean(r * r),
