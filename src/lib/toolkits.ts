@@ -41,33 +41,40 @@ export function transpose(matrix: Matrix): Matrix {
 }
 
 export function rref(input: Matrix): Matrix {
-  const matrix = input.map((row) => row.slice())
-  let lead = 0
-  const rowCount = matrix.length
-  const colCount = matrix[0]?.length ?? 0
-  for (let r = 0; r < rowCount; r += 1) {
-    if (lead >= colCount) return cleanMatrix(matrix)
-    let i = r
-    while (Math.abs(matrix[i][lead]) < 1e-12) {
-      i += 1
-      if (i === rowCount) {
-        i = r
-        lead += 1
-        if (lead === colCount) return cleanMatrix(matrix)
-      }
+  // Normalize rows before elimination so the pivot test does not depend on their units.
+  const matrix = input.map(row => {
+    const max = row.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
+    // A power of two avoids rounding the row before subtraction.
+    const scale = max === 0 ? 1 : 2 ** Math.min(1023, Math.floor(Math.log2(max)))
+    return row.map(x => x / scale)
+  })
+  const rows = matrix.length
+  const cols = matrix[0]?.length ?? 0
+  const tolerance = Number.EPSILON * Math.max(rows, cols)
+  const columnScales = matrix[0]?.map((_, col) =>
+    matrix.reduce((max, row) => Math.max(max, Math.abs(row[col])), 0)) ?? []
+  let r = 0
+  for (let col = 0; col < cols && r < rows; col += 1) {
+    let pivot = r
+    for (let i = r + 1; i < rows; i += 1) {
+      if (Math.abs(matrix[i][col]) > Math.abs(matrix[pivot][col])) pivot = i
     }
-    ;[matrix[i], matrix[r]] = [matrix[r], matrix[i]]
-    const divisor = matrix[r][lead]
-    matrix[r] = matrix[r].map((value) => value / divisor)
-    for (let j = 0; j < rowCount; j += 1) {
-      if (j !== r) {
-        const factor = matrix[j][lead]
-        matrix[j] = matrix[j].map((value, col) => value - factor * matrix[r][col])
-      }
+    if (Math.abs(matrix[pivot][col]) <= tolerance * columnScales[col]) {
+      for (let i = r; i < rows; i += 1) matrix[i][col] = 0
+      continue
     }
-    lead += 1
+    ;[matrix[r], matrix[pivot]] = [matrix[pivot], matrix[r]]
+    const divisor = matrix[r][col]
+    matrix[r] = matrix[r].map(x => x / divisor)
+    for (let i = 0; i < rows; i += 1) {
+      if (i === r || matrix[i][col] === 0) continue
+      const factor = matrix[i][col]
+      matrix[i] = matrix[i].map((x, j) => x - factor * matrix[r][j])
+    }
+    r += 1
   }
-  return cleanMatrix(matrix)
+  // Round by significant digits. Decimal-place rounding erases small free coefficients.
+  return matrix.map(row => row.map(x => Number.isInteger(x) ? x || 0 : Number(x.toPrecision(15))))
 }
 
 export function statsSummary(values: number[]) {

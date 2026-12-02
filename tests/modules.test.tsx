@@ -121,6 +121,13 @@ describe('graph', () => {
 })
 
 describe('matrix', () => {
+  it.each(['1, 2; 3, 4', '1e-14, 2e-14; 3e-14, 4e-14'])('displays the identity for %s', (input) => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'matrix' }))
+    type(/rref matrix rows/i, input)
+    expect(screen.getByTestId('matrix-rref').textContent).toBe('[1, 0]\n[0, 1]')
+  })
+
   it('N19: a singular matrix keeps its determinant and the unrelated RREF', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'matrix' }))
