@@ -75,8 +75,13 @@ export function statsSummary(values: number[]) {
   const mean = clean(values.reduce((sum, value) => sum + value, 0) / values.length)
   const mid = Math.floor(sorted.length / 2)
   const median = sorted.length % 2 ? sorted[mid] : clean((sorted[mid - 1] + sorted[mid]) / 2)
-  const exactMean = values.reduce((sum, value) => sum + value, 0) / values.length
-  const squares = values.reduce((sum, value) => sum + (value - exactMean) ** 2, 0)
+  // Keep the mean offset separate so a large origin cannot round away its fractional part.
+  const origin = values[0]
+  const meanOffset = values.reduce((sum, value) => sum + (value - origin), 0) / values.length
+  const squares = values.reduce((sum, value) => {
+    const deviation = (value - origin) - meanOffset
+    return sum + deviation ** 2
+  }, 0)
   return {
     mean,
     median,
