@@ -203,6 +203,39 @@ describe('statistics', () => {
 })
 
 describe('finance and units', () => {
+  it.each([
+    ['100', '1e-16', '12', '25', '$400.00'],
+    ['100', '-1e-16', '12', '-25', '-$200.00'],
+    ['0', '1e-16', '100000', '100000000', '$10,000,000,000,000.50'],
+    ['100', '5', '12', '25', '$577.51'],
+    ['100', '21', '2.5', '25', '$233.73'],
+  ])('shows the end-of-period balance for %s at %s percent over %s periods with payment %s', (pv, percent, periods, payment, expected) => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'finance' }))
+    type(/present value/i, pv)
+    type(/rate percent/i, percent)
+    type(/^periods$/i, periods)
+    type(/^payment$/i, payment)
+    expect(screen.getByTestId('future-value').textContent)
+      .toBe(`Future value: ${expected} (payments at the end of each period)`)
+  })
+
+  it('preserves blank payments, the rate limit, and overflow feedback', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'finance' }))
+    type(/^payment$/i, '')
+    const result = screen.getByTestId('future-value')
+    expect(result.textContent).toBe('Future value: $1,102.50')
+    type(/rate percent/i, '-100')
+    expect(result.textContent).toBe('Future value: The rate must be greater than -100%.')
+    type(/rate percent/i, '-101')
+    expect(result.textContent).toBe('Future value: The rate must be greater than -100%.')
+    type(/present value/i, '0.5')
+    type(/rate percent/i, '100')
+    type(/^periods$/i, '1024')
+    expect(result.textContent).toBe('Future value: The result is too large to show.')
+  })
+
   it('N25: currency is shown to the cent with the sign before the symbol', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'finance' }))

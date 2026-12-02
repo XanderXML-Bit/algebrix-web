@@ -145,7 +145,20 @@ export function convertUnit(value: number, from: string, to: string): number {
 }
 
 export function financeFutureValue({ pv, rate, periods, pmt = 0 }: { pv: number; rate: number; periods: number; pmt?: number }): number {
-  const compound = pv * (1 + rate) ** periods
-  const annuity = rate === 0 ? pmt * periods : pmt * (((1 + rate) ** periods - 1) / rate)
-  return clean(compound + annuity)
+  if (rate === 0) return clean(pv + pmt * periods)
+
+  const base = 1 + rate
+  const logRate = Math.log1p(rate)
+  const logGrowth = periods * logRate
+  // Use the native power when the base round-trips, including at its overflow boundary.
+  const growth = base - 1 === rate ? base ** periods : Math.exp(logGrowth)
+  const compound = pv * growth
+
+  // Near one, subtracting one from rounded growth can erase all the payments.
+  if (Math.abs(logGrowth) < 0.5) {
+    // Factor out periods so a fractional period survives even if logGrowth underflows.
+    const slope = logGrowth === 0 ? 1 : Math.expm1(logGrowth) / logGrowth
+    return clean(compound + pmt * (periods * (logRate / rate) * slope))
+  }
+  return clean(compound + pmt * ((growth - 1) / rate))
 }
