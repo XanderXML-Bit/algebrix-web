@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { checkPlotExpression, sampleFunction, type AngleMode } from './lib/calculator'
 import { clampPrecision, DEFAULT_PRECISION } from './lib/format'
 import { runExpression } from './lib/router'
-import { determinant, financeFutureValue, inverse, linearRegression, rref, statsSummary, convertUnit, type Matrix } from './lib/toolkits'
+import { determinant, financeFutureValue, inverse, linearRegression, rref, statsSummary, transpose, convertUnit, type Matrix } from './lib/toolkits'
 
 type HistoryItem = { expression: string; result: string; at: string }
 type Panel = 'calculator' | 'graph' | 'matrix' | 'stats' | 'finance'
@@ -208,10 +208,14 @@ export default function App() {
   const [notice, setNotice] = useState('')
 
   const matrixOutput = useMemo(() => {
-    const out = { squareError: '', det: '', inverse: '', inverseError: '', rref: '', rrefError: '' }
+    const out = { squareError: '', det: '', inverse: '', inverseError: '', rref: '', rrefError: '', transpose: '' }
     try {
       const matrix = parseMatrixInput(matrixText)
-      out.det = formatNumber(determinant(matrix))
+      const det = determinant(matrix)
+      const magnitude = Math.abs(det)
+      out.det = magnitude > 0 && magnitude < 1
+        ? det.toLocaleString(undefined, { maximumSignificantDigits: 12, notation: magnitude < 1e-6 ? 'scientific' : 'standard' })
+        : formatNumber(det)
       try {
         out.inverse = formatMatrix(inverse(matrix))
       } catch (error) {
@@ -221,7 +225,9 @@ export default function App() {
       out.squareError = errorText(error, 'Matrix input is unsupported.')
     }
     try {
-      out.rref = formatMatrix(rref(parseMatrixInput(rrefText)))
+      const matrix = parseMatrixInput(rrefText)
+      out.transpose = transpose(matrix).map(row => row.join(', ')).join('; ')
+      out.rref = formatMatrix(rref(matrix))
     } catch (error) {
       out.rrefError = errorText(error, 'Matrix input is unsupported.')
     }
@@ -408,8 +414,8 @@ export default function App() {
           <label>Square matrix rows
             <input aria-label="Square matrix rows" value={matrixText} onChange={(event) => setMatrixText(event.target.value)} placeholder="1, 2; 3, 4" />
           </label>
-          <label>RREF matrix rows
-            <input aria-label="RREF matrix rows" value={rrefText} onChange={(event) => setRrefText(event.target.value)} placeholder="1, 2, 5; 3, 4, 11" />
+          <label>Transpose and RREF matrix rows
+            <input value={rrefText} onChange={(event) => setRrefText(event.target.value)} placeholder="1, 2, 5; 3, 4, 11" />
           </label>
         </div>
         <div className="module-results">
@@ -418,6 +424,7 @@ export default function App() {
             <p>Inverse</p>{matrixOutput.inverseError ? <p role="alert" data-testid="matrix-inverse">{matrixOutput.inverseError}</p> : <pre data-testid="matrix-inverse">{matrixOutput.inverse}</pre>}
           </>}
           <p>RREF</p>{matrixOutput.rrefError ? <p role="alert" data-testid="matrix-rref">{matrixOutput.rrefError}</p> : <pre data-testid="matrix-rref">{matrixOutput.rref}</pre>}
+          {matrixOutput.transpose && <><p>Transposed rows</p><pre data-testid="matrix-transpose">{matrixOutput.transpose}</pre></>}
         </div>
       </article>}
       {panel === 'stats' && <article className="module-card" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats">

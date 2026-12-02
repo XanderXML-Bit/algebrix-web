@@ -10,10 +10,6 @@ function clean(value: number): number {
   return Object.is(rounded, -0) ? 0 : rounded
 }
 
-function cleanMatrix(matrix: Matrix): Matrix {
-  return matrix.map((row) => row.map(clean))
-}
-
 function requireSquare(matrix: Matrix, what: string) {
   const rows = matrix.length
   const cols = matrix[0]?.length ?? 0
@@ -22,14 +18,22 @@ function requireSquare(matrix: Matrix, what: string) {
 
 export function determinant(matrix: Matrix): number {
   requireSquare(matrix, 'The determinant')
-  return clean(math.det(matrix) as number)
+  let det: number
+  if (matrix.length === 3) {
+    // A tiny intermediate pivot can stop math.det early. Decimal minors keep equal rows cancelling exactly for ordinary inputs.
+    const [a, b, c] = matrix.map(row => row.map(x => math.bignumber(x)))
+    det = Number(math.dot(a, math.cross(b, c)))
+  } else {
+    det = math.det(matrix) as number
+  }
+  return det === 0 ? 0 : det
 }
 
 export function inverse(matrix: Matrix): Matrix {
   requireSquare(matrix, 'The inverse')
   // Singular, or singular to within floating-point error relative to the size of the rows.
   const rowScale = matrix.reduce((product, row) => product * Math.hypot(...row), 1)
-  if (Math.abs(math.det(matrix) as number) <= 1e-12 * rowScale) throw new Error('No inverse: the determinant is 0, so the matrix is singular.')
+  if (Math.abs(determinant(matrix)) <= 1e-12 * rowScale) throw new Error('No inverse: the determinant is 0, so the matrix is singular.')
   try {
     // Fixed decimal rounding can erase every entry of a well-conditioned inverse.
     return math.inv(matrix) as Matrix
@@ -39,7 +43,7 @@ export function inverse(matrix: Matrix): Matrix {
 }
 
 export function transpose(matrix: Matrix): Matrix {
-  return cleanMatrix(math.transpose(matrix) as Matrix)
+  return math.transpose(matrix) as Matrix
 }
 
 export function rref(input: Matrix): Matrix {
