@@ -52,9 +52,11 @@ export function rref(input: Matrix): Matrix {
   // Normalize rows before elimination so the pivot test does not depend on their units.
   const matrix = input.map(row => {
     const max = row.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
-    // A power of two avoids rounding the row before subtraction.
-    const scale = max === 0 ? 1 : 2 ** Math.min(1023, Math.floor(Math.log2(max)))
-    return row.map(x => x / scale)
+    if (max === 0) return row.slice()
+    // Math.log2 can round a value just below a power of two up to its exponent.
+    const scale = 2 ** Math.min(1023, Math.floor(Math.log2(max)))
+    const divisor = max < scale ? scale / 2 : scale
+    return row.map(x => x / divisor)
   })
   const rows = matrix.length
   const cols = matrix[0]?.length ?? 0
