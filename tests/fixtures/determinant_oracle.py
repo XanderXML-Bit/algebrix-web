@@ -35,5 +35,11 @@ inputs = [
     ('dependent rows', '1, 2, 3; 4, 5, 6; 1, 2, 3'),
     ('repeated decimal row', '0.1, 0.2, 0.3; 0.4, 0.5, 0.6; 0.1, 0.2, 0.3'),
     ('signed zero product', '-1, 0; 0, 0'),
+    ('scaled four-row off-diagonal',
+     '2e-14, 3e-14, 0, 0; 5e-14, 7e-14, 0, 0; 0, 0, 11e-14, 13e-14; 0, 0, 17e-14, 19e-14'),
+    ('scaled four-row odd permutation',
+     '0, 0, 0, 2e-13; 3e-14, 0, 0, 0; 0, 5e-15, 0, 0; 0, 0, 7e-14, 0'),
+    ('scaled four-row dependent row',
+     '5e-14, 7e-14, 0, 0; 3e-14, 4e-14, 0, 0; 0, 0, 2, 3; 11e-14, 15e-14, 0, 0'),
 ]
 print(json.dumps([case(name, text) for name, text in inputs], indent=2))

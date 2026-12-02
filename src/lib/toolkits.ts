@@ -18,14 +18,16 @@ function requireSquare(matrix: Matrix, what: string) {
 
 export function determinant(matrix: Matrix): number {
   requireSquare(matrix, 'The determinant')
-  let det: number
-  if (matrix.length === 3) {
-    // A tiny intermediate pivot can stop math.det early. Decimal minors keep equal rows cancelling exactly for ordinary inputs.
-    const [a, b, c] = matrix.map(row => row.map(x => math.bignumber(x)))
-    det = Number(math.dot(a, math.cross(b, c)))
-  } else {
-    det = math.det(matrix) as number
-  }
+  // Use exact integer fractions so Bareiss elimination tests pivots against exact zero.
+  let totalPlaces = 0
+  const integers = matrix.map(row => {
+    const decimals = row.map(value => new Decimal(value))
+    const places = decimals.reduce((max, value) => Math.max(max, value.decimalPlaces()), 0)
+    totalPlaces += places
+    return decimals.map(value => math.fraction(BigInt(value.toFixed(places).replace('.', '')), 1n))
+  })
+  // Undo row scaling before converting the exact integer determinant to Number.
+  const det = Number(`${math.det(integers)}e-${totalPlaces}`)
   return det === 0 ? 0 : det
 }
 
@@ -139,10 +141,14 @@ export function linearRegression(x: number[], y: number[]) {
 const lengthToMeters: Record<string, number> = { m: 1, km: 1000, cm: 0.01, mm: 0.001, ft: 0.3048, in: 0.0254, mi: 1609.344 }
 const massToKg: Record<string, number> = { kg: 1, g: 0.001, lb: 0.45359237, oz: 0.028349523125 }
 
-export function convertUnit(value: number, from: string, to: string): number {
+export function convertUnit(value: number | string, from: string, to: string): number {
+  if (!Number.isFinite(Number(value))) throw new Error('Unit value must be numeric.')
   const a = from.toLowerCase()
   const b = to.toLowerCase()
-  const input = new Decimal(value)
+  const token = new Decimal(value)
+  // Retain the entered digits and leave guard digits for the conversion factors.
+  const UnitDecimal = Decimal.clone({ precision: Math.max(token.precision(), token.e + 1) + 32 })
+  const input = new UnitDecimal(token)
   let converted: Decimal
   if (a === b && (a === 'f' || a === 'c')) converted = input
   else if (a === 'f' && b === 'c') converted = input.minus(32).times(5).div(9)

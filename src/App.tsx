@@ -267,11 +267,10 @@ export default function App() {
   }, [financePv, financeRate, financePeriods, financePmt])
 
   const unitOutput = useMemo(() => {
-    if (unitValue.trim() === '') return { ok: false, value: null, error: 'Enter a value to convert.' }
-    const value = Number(unitValue)
-    if (!Number.isFinite(value)) return { ok: false, value: null, error: 'Unit value must be numeric.' }
+    const token = unitValue.trim()
+    if (token === '') return { ok: false, value: null, error: 'Enter a value to convert.' }
     try {
-      return { ok: true, value: convertUnit(value, unitFrom, unitTo), error: '' }
+      return { ok: true, value: convertUnit(token, unitFrom, unitTo), error: '' }
     } catch (error) {
       return { ok: false, value: null, error: errorText(error, 'Unsupported conversion.').replace(/\b(f|c)\b/g, (unit) => unitLabel(unit)) }
     }
