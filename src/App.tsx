@@ -79,34 +79,44 @@ function isReusableAnswer(display: string): boolean {
   return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(display) || /^-?\d+\/\d+$/.test(display)
 }
 
-function parseNumberList(input: string): number[] {
+/** The typed numeric tokens of a list, checked so each one parses as a finite Number. */
+function parseNumberTokens(input: string): string[] {
   const pieces = input.split(',')
   // One trailing comma is harmless (it is how a list looks mid-typing); empty items inside are not.
   if (pieces.length > 1 && pieces[pieces.length - 1].trim() === '') pieces.pop()
-  const values: number[] = []
+  const values: string[] = []
   for (const piece of pieces) {
     const tokens = piece.trim().split(/\s+/).filter(Boolean)
     if (tokens.length === 0 && pieces.length > 1) throw new Error('There is an empty item between two commas. Remove the extra comma.')
     for (const token of tokens) {
       const value = Number(token)
       if (!Number.isFinite(value)) throw new Error(`"${token}" is not a number. Enter numeric values separated by commas or spaces.`)
-      values.push(value)
+      values.push(token)
     }
   }
   if (values.length === 0) throw new Error('Enter numeric values separated by commas or spaces.')
   return values
 }
 
+function parseNumberList(input: string): number[] {
+  return parseNumberTokens(input).map(Number)
+}
+
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
 }
 
-function parseMatrixInput(input: string): Matrix {
-  const rows = input.split(';').map((row) => row.trim()).filter(Boolean).map(parseNumberList)
+/** Matrix rows as typed tokens; determinant and inverse read the exact decimals from them. */
+function parseMatrixTokens(input: string): string[][] {
+  const rows = input.split(';').map((row) => row.trim()).filter(Boolean).map(parseNumberTokens)
   if (rows.length === 0) throw new Error('Enter matrix rows separated by semicolons.')
   const width = rows[0].length
   if (rows.some((row) => row.length !== width)) throw new Error('Every matrix row needs the same number of values.')
   return rows
+}
+
+function parseMatrixInput(input: string): Matrix {
+  return parseMatrixTokens(input).map((row) => row.map(Number))
 }
 
 function formatMatrix(matrix: Matrix): string {
@@ -210,14 +220,15 @@ export default function App() {
   const matrixOutput = useMemo(() => {
     const out = { squareError: '', det: '', inverse: '', inverseError: '', rref: '', rrefError: '', transpose: '' }
     try {
-      const matrix = parseMatrixInput(matrixText)
-      const det = determinant(matrix)
+      const typed = parseMatrixTokens(matrixText)
+      const matrix = typed.map((row) => row.map(Number))
+      const det = determinant(matrix, typed)
       const magnitude = Math.abs(det)
       out.det = magnitude > 0 && magnitude < 1
         ? det.toLocaleString(undefined, { maximumSignificantDigits: 12, notation: magnitude < 1e-6 ? 'scientific' : 'standard' })
         : formatNumber(det)
       try {
-        out.inverse = formatMatrix(inverse(matrix))
+        out.inverse = formatMatrix(inverse(matrix, typed))
       } catch (error) {
         out.inverseError = errorText(error, 'The inverse is unsupported for this matrix.')
       }

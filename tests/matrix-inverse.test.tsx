@@ -54,6 +54,27 @@ it('refuses a singular matrix', () => {
   expect(screen.getByTestId('matrix-inverse')).toHaveTextContent(/no inverse/i)
 })
 
+it('does not call a nonzero determinant 0 when refusing a near-singular inverse', () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('tab', { name: 'matrix' }))
+  fireEvent.change(screen.getByLabelText(/square matrix rows/i), {
+    target: { value: '1000000000000000128, 0.125; 1000000000000000000, 0.125' },
+  })
+  expect(screen.getByTestId('matrix-det')).toHaveTextContent('Determinant: 16')
+  const refusal = screen.getByTestId('matrix-inverse')
+  expect(refusal).toHaveAttribute('role', 'alert')
+  expect(refusal.textContent).toMatch(/^No inverse: .*numerically singular\.$/)
+  expect(refusal.textContent).not.toMatch(/determinant is 0/)
+})
+
+it('says the determinant is 0 when typed proportional rows are exactly singular', () => {
+  render(<App />)
+  fireEvent.click(screen.getByRole('tab', { name: 'matrix' }))
+  fireEvent.change(screen.getByLabelText(/square matrix rows/i), { target: { value: '1e23, 1; 3e23, 3' } })
+  expect(screen.getByTestId('matrix-det')).toHaveTextContent('Determinant: 0')
+  expect(screen.getByTestId('matrix-inverse')).toHaveTextContent('No inverse: the determinant is 0, so the matrix is singular.')
+})
+
 it('refuses a non-square matrix', () => {
   const matrix = [[1, 2, 3], [4, 5, 6]]
   expect(() => inverse(matrix)).toThrow(/square matrix/)

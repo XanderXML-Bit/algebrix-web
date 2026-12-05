@@ -16,13 +16,37 @@ function requireSquare(matrix: Matrix, what: string) {
   if (rows !== cols) throw new Error(`${what} needs a square matrix; this one is ${rows}×${cols}.`)
 }
 
-export function determinant(matrix: Matrix): number {
+/** The longest decimal a typed entry may use. A double's exact value needs at most 1074 places. */
+const maxTypedPlaces = 1100
+
+/**
+ * The exact decimal for one entry. A typed token wins when it parses to the same Number, because
+ * the token is what the user meant: 1e23 has no exact double. Without a usable token an integer
+ * keeps its exact binary value (1000000000000000128 prints as 1000000000000000100).
+ */
+function exactEntry(value: number, token: string | undefined): Decimal {
+  if (token !== undefined && Number(token) === value) {
+    try {
+      const typed = new Decimal(token.trim())
+      // Refuse tokens a double cannot hold, such as 1e-400, so the scale stays bounded.
+      if (typed.isZero() === (value === 0) && typed.decimalPlaces() <= maxTypedPlaces && typed.e <= 308) return typed
+    } catch {
+      // Decimal does not parse every token Number does; fall back to the parsed value.
+    }
+  }
+  return new Decimal(Number.isInteger(value) ? BigInt(value).toString() : value)
+}
+
+/**
+ * Exact determinant. Pass the typed tokens as `typed` (same shape as `matrix`) when the entries
+ * came from text, so each entry is read as the decimal that was typed.
+ */
+export function determinant(matrix: Matrix, typed?: string[][]): number {
   requireSquare(matrix, 'The determinant')
   // Use exact integer fractions so Bareiss elimination tests pivots against exact zero.
   let totalPlaces = 0
-  const integers = matrix.map(row => {
-    // A number's shortest decimal string can differ from its exact integer value.
-    const decimals = row.map(value => new Decimal(Number.isInteger(value) ? BigInt(value).toString() : value))
+  const integers = matrix.map((row, i) => {
+    const decimals = row.map((value, j) => exactEntry(value, typed?.[i]?.[j]))
     const places = decimals.reduce((max, value) => Math.max(max, value.decimalPlaces()), 0)
     totalPlaces += places
     return decimals.map(value => math.fraction(BigInt(value.toFixed(places).replace('.', '')), 1n))
@@ -32,11 +56,15 @@ export function determinant(matrix: Matrix): number {
   return det === 0 ? 0 : det
 }
 
-export function inverse(matrix: Matrix): Matrix {
+export function inverse(matrix: Matrix, typed?: string[][]): Matrix {
   requireSquare(matrix, 'The inverse')
   // Singular, or singular to within floating-point error relative to the size of the rows.
   const rowScale = matrix.reduce((product, row) => product * Math.hypot(...row), 1)
-  if (Math.abs(determinant(matrix)) <= 1e-12 * rowScale) throw new Error('No inverse: the determinant is 0, so the matrix is singular.')
+  const det = determinant(matrix, typed)
+  if (det === 0) throw new Error('No inverse: the determinant is 0, so the matrix is singular.')
+  if (Math.abs(det) <= 1e-12 * rowScale) {
+    throw new Error('No inverse: the determinant is too small for the size of the entries, so the matrix is numerically singular.')
+  }
   try {
     // Fixed decimal rounding can erase every entry of a well-conditioned inverse.
     return math.inv(matrix) as Matrix

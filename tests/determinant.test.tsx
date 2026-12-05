@@ -17,7 +17,9 @@ function checkValue(actual: number, expected: number, tolerance: number) {
 }
 
 it.for(cases)('numeric determinant: $name', async ({ input, exact, expected }, { annotate }) => {
-  const actual = determinant(input.split(';').map(row => row.split(',').map(Number)))
+  // Pass the typed tokens as the app does: 1e23 has no exact double.
+  const typed = input.split(';').map(row => row.split(',').map(token => token.trim()))
+  const actual = determinant(typed.map(row => row.map(Number)), typed)
   await annotate(`exact ${exact}; returned ${actual}`)
   checkValue(actual, expected, 1e-12)
 })
@@ -34,6 +36,14 @@ it.for(cases)('displayed determinant: $name', async ({ name, input, exact, expec
   const match = /^Determinant: (-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)$/i.exec(text)
   expect(match).not.toBeNull()
   checkValue(Number(match![1]), expected, 1e-11)
+})
+
+it('falls back to the parsed Number when a typed token cannot stand for it', () => {
+  // 1e-400 parses to 0, so it must not become a tiny nonzero entry; hex parses the same in both.
+  expect(determinant([[0, 1], [1, 0]], [['1e-400', '1'], ['1', '0']])).toBe(-1)
+  expect(determinant([[16, 1], [32, 2]], [['0x10', '1'], ['0x20', '2']])).toBe(0)
+  // Without tokens an integer keeps its exact binary value.
+  expect(determinant([[1e23, 1], [3e23, 3]])).toBe(-33554432)
 })
 
 it('rejects nonsquare input without leaving a numeric result', () => {

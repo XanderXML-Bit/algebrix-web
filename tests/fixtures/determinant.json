@@ -78,6 +78,24 @@
     "expected": 16.0
   },
   {
+    "name": "large exponent proportional rows",
+    "input": "1e23, 1; 3e23, 3",
+    "exact": "0",
+    "expected": 0.0
+  },
+  {
+    "name": "large exponent typed in full",
+    "input": "100000000000000000000000, 1; 300000000000000000000000, 3",
+    "exact": "0",
+    "expected": 0.0
+  },
+  {
+    "name": "smaller exponent proportional rows",
+    "input": "1e22, 1; 7e22, 7",
+    "exact": "0",
+    "expected": 0.0
+  },
+  {
     "name": "dependent rows",
     "input": "1, 2, 3; 4, 5, 6; 1, 2, 3",
     "exact": "0",
