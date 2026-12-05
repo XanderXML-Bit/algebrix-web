@@ -21,7 +21,8 @@ export function determinant(matrix: Matrix): number {
   // Use exact integer fractions so Bareiss elimination tests pivots against exact zero.
   let totalPlaces = 0
   const integers = matrix.map(row => {
-    const decimals = row.map(value => new Decimal(value))
+    // A number's shortest decimal string can differ from its exact integer value.
+    const decimals = row.map(value => new Decimal(Number.isInteger(value) ? BigInt(value).toString() : value))
     const places = decimals.reduce((max, value) => Math.max(max, value.decimalPlaces()), 0)
     totalPlaces += places
     return decimals.map(value => math.fraction(BigInt(value.toFixed(places).replace('.', '')), 1n))

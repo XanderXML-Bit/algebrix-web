@@ -60,6 +60,24 @@
     "expected": -2.0
   },
   {
+    "name": "large integer proportional rows",
+    "input": "1000000000000000128, 1; 2000000000000000256, 2",
+    "exact": "0",
+    "expected": 0.0
+  },
+  {
+    "name": "large integer cancellation",
+    "input": "1000000000000000128, 1000000000000000000; 1, 1",
+    "exact": "128",
+    "expected": 128.0
+  },
+  {
+    "name": "large integer cancellation with fractions",
+    "input": "1000000000000000128, 0.125; 1000000000000000000, 0.125",
+    "exact": "16",
+    "expected": 16.0
+  },
+  {
     "name": "dependent rows",
     "input": "1, 2, 3; 4, 5, 6; 1, 2, 3",
     "exact": "0",
