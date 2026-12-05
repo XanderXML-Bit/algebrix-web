@@ -1,0 +1,17 @@
+shape,source_row,source_col,result_row,result_col,value
+row,0,0,0,0,0
+row,0,1,1,0,-2e-13
+row,0,2,2,0,1.12345678901234
+column,0,0,0,0,-8.76543210987654
+column,1,0,0,1,0
+column,2,0,0,2,3e-14
+rectangle,0,0,0,0,-7
+rectangle,0,1,1,0,4e-13
+rectangle,0,2,2,0,12.3456789012345
+rectangle,1,0,0,1,-5e-12
+rectangle,1,1,1,1,0
+rectangle,1,2,2,1,6
+square,0,0,0,0,0
+square,0,1,1,0,-9e-14
+square,1,0,0,1,2.12345678901234
+square,1,1,1,1,-3

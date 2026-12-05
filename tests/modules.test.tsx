@@ -121,6 +121,13 @@ describe('graph', () => {
 })
 
 describe('matrix', () => {
+  it.each(['1, 2; 3, 4', '1e-14, 2e-14; 3e-14, 4e-14'])('displays the identity for %s', (input) => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'matrix' }))
+    type(/rref matrix rows/i, input)
+    expect(screen.getByTestId('matrix-rref').textContent).toBe('[1, 0]\n[0, 1]')
+  })
+
   it('N19: a singular matrix keeps its determinant and the unrelated RREF', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'matrix' }))
@@ -151,6 +158,32 @@ describe('statistics', () => {
     expect(screen.getByTestId('stats-mean')).toHaveTextContent('Mean 5 · median 4.5 · population σ 2 · sample s 2.1380899353 · n=8')
   })
 
+  it('shows the translated fit without dropping its half-unit intercept', () => {
+    const offset = 2 ** 52
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'stats' }))
+    type(/regression x values/i, [0, 1, 2, 3].map(x => x + offset).join(', '))
+    type(/regression y values/i, [6, 5, 3, 0].map(y => y - 2 * offset).join(', '))
+    const format = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 10 })
+    expect(screen.getByTestId('regression-slope').textContent).toBe(
+      `Regression slope ${format(-2)} · intercept ${format(6.5)} · r² ${format(20 / 21)}`,
+    )
+  })
+
+  it('shows the descending fit and explains undefined r² for constant y', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'stats' }))
+    type(/regression x values/i, '1, 2, 3, 4')
+    type(/regression y values/i, '9, 4, 6, 1')
+    const result = screen.getByTestId('regression-slope')
+    const decimal = (value: number) => value.toLocaleString()
+    const r2 = (0.7117647059).toLocaleString(undefined, { maximumFractionDigits: 10 })
+    expect(result.textContent).toBe(`Regression slope ${decimal(-2.2)} · intercept ${decimal(10.5)} · r² ${r2}`)
+    type(/regression x values/i, '1, 2, 3')
+    type(/regression y values/i, '0.1, 0.1, 0.1')
+    expect(result.textContent).toBe(`Regression slope 0 · intercept ${decimal(0.1)} · r² undefined (all y values are equal)`)
+  })
+
   it('N22 and N23: a regression error does not hide the summary; identical x is explained', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'stats' }))
@@ -170,6 +203,39 @@ describe('statistics', () => {
 })
 
 describe('finance and units', () => {
+  it.each([
+    ['100', '1e-16', '12', '25', '$400.00'],
+    ['100', '-1e-16', '12', '-25', '-$200.00'],
+    ['0', '1e-16', '100000', '100000000', '$10,000,000,000,000.50'],
+    ['100', '5', '12', '25', '$577.51'],
+    ['100', '21', '2.5', '25', '$233.73'],
+  ])('shows the end-of-period balance for %s at %s percent over %s periods with payment %s', (pv, percent, periods, payment, expected) => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'finance' }))
+    type(/present value/i, pv)
+    type(/rate percent/i, percent)
+    type(/^periods$/i, periods)
+    type(/^payment$/i, payment)
+    expect(screen.getByTestId('future-value').textContent)
+      .toBe(`Future value: ${expected} (payments at the end of each period)`)
+  })
+
+  it('preserves blank payments, the rate limit, and overflow feedback', () => {
+    render(<App />)
+    fireEvent.click(screen.getByRole('tab', { name: 'finance' }))
+    type(/^payment$/i, '')
+    const result = screen.getByTestId('future-value')
+    expect(result.textContent).toBe('Future value: $1,102.50')
+    type(/rate percent/i, '-100')
+    expect(result.textContent).toBe('Future value: The rate must be greater than -100%.')
+    type(/rate percent/i, '-101')
+    expect(result.textContent).toBe('Future value: The rate must be greater than -100%.')
+    type(/present value/i, '0.5')
+    type(/rate percent/i, '100')
+    type(/^periods$/i, '1024')
+    expect(result.textContent).toBe('Future value: The result is too large to show.')
+  })
+
   it('N25: currency is shown to the cent with the sign before the symbol', () => {
     render(<App />)
     fireEvent.click(screen.getByRole('tab', { name: 'finance' }))
