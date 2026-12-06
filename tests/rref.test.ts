@@ -24,3 +24,11 @@ it('treats nearly parallel rows as numerically dependent at every scale', () => 
     expect(Math.abs(result[0][1] - 1)).toBeLessThanOrEqual(Number.EPSILON)
   }
 })
+
+// x + y = 0, y = c. A large right-hand side shrinks its row during normalization; the y pivot is
+// untouched by elimination and must survive (agents:t_60c657f8 at 4f92b8a2).
+for (const c of [1e6, 1e16]) {
+  it(`keeps the y pivot when the right-hand side is ${c}`, () => {
+    expect(rref([[1, 1, 0], [0, 1, c]])).toEqual([[1, 0, -c], [0, 1, c]])
+  })
+}

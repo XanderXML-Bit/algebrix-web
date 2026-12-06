@@ -90,25 +90,33 @@ export function rref(input: Matrix): Matrix {
   const rows = matrix.length
   const cols = matrix[0]?.length ?? 0
   const tolerance = Number.EPSILON * Math.max(rows, cols)
-  const columnScales = matrix[0]?.map((_, col) =>
-    matrix.reduce((max, row) => Math.max(max, Math.abs(row[col])), 0)) ?? []
+  // For each entry, the size of the terms that were combined to make it. Rounding error is
+  // relative to these terms, so an entry is noise only when it is tiny next to them. A column
+  // maximum is the wrong yardstick: a large entry elsewhere in a row shrinks the whole row
+  // during normalization, and an untouched genuine pivot would then look like noise.
+  const sizes = matrix.map(row => row.map(Math.abs))
   let r = 0
   for (let col = 0; col < cols && r < rows; col += 1) {
-    let pivot = r
-    for (let i = r + 1; i < rows; i += 1) {
-      if (Math.abs(matrix[i][col]) > Math.abs(matrix[pivot][col])) pivot = i
+    // The largest entry that is not rounding noise.
+    let pivot = -1
+    for (let i = r; i < rows; i += 1) {
+      const value = Math.abs(matrix[i][col])
+      if (value > tolerance * sizes[i][col] && (pivot < 0 || value > Math.abs(matrix[pivot][col]))) pivot = i
     }
-    if (Math.abs(matrix[pivot][col]) <= tolerance * columnScales[col]) {
+    if (pivot < 0) {
       for (let i = r; i < rows; i += 1) matrix[i][col] = 0
       continue
     }
     ;[matrix[r], matrix[pivot]] = [matrix[pivot], matrix[r]]
+    ;[sizes[r], sizes[pivot]] = [sizes[pivot], sizes[r]]
     const divisor = matrix[r][col]
     matrix[r] = matrix[r].map(x => x / divisor)
+    sizes[r] = sizes[r].map(x => x / Math.abs(divisor))
     for (let i = 0; i < rows; i += 1) {
       if (i === r || matrix[i][col] === 0) continue
       const factor = matrix[i][col]
       matrix[i] = matrix[i].map((x, j) => x - factor * matrix[r][j])
+      sizes[i] = sizes[i].map((x, j) => x + Math.abs(factor) * sizes[r][j])
     }
     r += 1
   }
