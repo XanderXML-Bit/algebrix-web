@@ -32,3 +32,19 @@ for (const c of [1e6, 1e16]) {
     expect(rref([[1, 1, 0], [0, 1, c]])).toEqual([[1, 0, -c], [0, 1, c]])
   })
 }
+
+// Two identical rows plus 0, 1, 1 has rank two. Eliminating the duplicate row leaves a rounding
+// residual in column two that must not become a third pivot (agents:t_cc349da3 at 51d00412).
+it('keeps rank two when elimination cancels a duplicate row', () => {
+  const result = rref([[11, 15, 0], [11, 15, 0], [0, 1, 1]])
+  expect(result[0][0]).toBe(1)
+  expect(result[0][1]).toBe(0)
+  expect(Math.abs(result[0][2] + 15 / 11)).toBeLessThanOrEqual(1e-13)
+  expect(result[1]).toEqual([0, 1, 1])
+  expect(result[2]).toEqual([0, 0, 0])
+})
+
+// Control: changing only the second row's last entry gives a full-rank matrix.
+it('keeps rank three when the second row differs only in its last entry', () => {
+  expect(rref([[11, 15, 0], [11, 15, 1], [0, 1, 1]])).toEqual([[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+})

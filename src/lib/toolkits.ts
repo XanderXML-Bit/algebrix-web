@@ -115,8 +115,12 @@ export function rref(input: Matrix): Matrix {
     for (let i = 0; i < rows; i += 1) {
       if (i === r || matrix[i][col] === 0) continue
       const factor = matrix[i][col]
+      // The multiplier carries the rounding error of the terms that made it. When it is a
+      // cancellation residual (a duplicate row), its size is that of those terms, not its value,
+      // so whatever it carries into other columns stays recognizable as noise.
+      const factorSize = Math.max(Math.abs(factor), sizes[i][col])
       matrix[i] = matrix[i].map((x, j) => x - factor * matrix[r][j])
-      sizes[i] = sizes[i].map((x, j) => x + Math.abs(factor) * sizes[r][j])
+      sizes[i] = sizes[i].map((x, j) => x + factorSize * sizes[r][j])
     }
     r += 1
   }
