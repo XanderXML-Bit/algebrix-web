@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { checkPlotExpression, sampleFunction, type AngleMode } from './lib/calculator'
 import { clampPrecision, DEFAULT_PRECISION } from './lib/format'
 import { runExpression } from './lib/router'
-import { determinant, financeFutureValue, inverse, linearRegression, rref, statsSummary, convertUnit, type Matrix } from './lib/toolkits'
+import { determinant, financeFutureValue, inverse, linearRegression, rref, statsSummary, transpose, convertUnit, type Matrix } from './lib/toolkits'
 
 type HistoryItem = { expression: string; result: string; at: string }
 type Panel = 'calculator' | 'graph' | 'matrix' | 'stats' | 'finance'
@@ -79,34 +79,44 @@ function isReusableAnswer(display: string): boolean {
   return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(display) || /^-?\d+\/\d+$/.test(display)
 }
 
-function parseNumberList(input: string): number[] {
+/** The typed numeric tokens of a list, checked so each one parses as a finite Number. */
+function parseNumberTokens(input: string): string[] {
   const pieces = input.split(',')
   // One trailing comma is harmless (it is how a list looks mid-typing); empty items inside are not.
   if (pieces.length > 1 && pieces[pieces.length - 1].trim() === '') pieces.pop()
-  const values: number[] = []
+  const values: string[] = []
   for (const piece of pieces) {
     const tokens = piece.trim().split(/\s+/).filter(Boolean)
     if (tokens.length === 0 && pieces.length > 1) throw new Error('There is an empty item between two commas. Remove the extra comma.')
     for (const token of tokens) {
       const value = Number(token)
       if (!Number.isFinite(value)) throw new Error(`"${token}" is not a number. Enter numeric values separated by commas or spaces.`)
-      values.push(value)
+      values.push(token)
     }
   }
   if (values.length === 0) throw new Error('Enter numeric values separated by commas or spaces.')
   return values
 }
 
+function parseNumberList(input: string): number[] {
+  return parseNumberTokens(input).map(Number)
+}
+
 function errorText(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback
 }
 
-function parseMatrixInput(input: string): Matrix {
-  const rows = input.split(';').map((row) => row.trim()).filter(Boolean).map(parseNumberList)
+/** Matrix rows as typed tokens; determinant and inverse read the exact decimals from them. */
+function parseMatrixTokens(input: string): string[][] {
+  const rows = input.split(';').map((row) => row.trim()).filter(Boolean).map(parseNumberTokens)
   if (rows.length === 0) throw new Error('Enter matrix rows separated by semicolons.')
   const width = rows[0].length
   if (rows.some((row) => row.length !== width)) throw new Error('Every matrix row needs the same number of values.')
   return rows
+}
+
+function parseMatrixInput(input: string): Matrix {
+  return parseMatrixTokens(input).map((row) => row.map(Number))
 }
 
 function formatMatrix(matrix: Matrix): string {
@@ -208,12 +218,17 @@ export default function App() {
   const [notice, setNotice] = useState('')
 
   const matrixOutput = useMemo(() => {
-    const out = { squareError: '', det: '', inverse: '', inverseError: '', rref: '', rrefError: '' }
+    const out = { squareError: '', det: '', inverse: '', inverseError: '', rref: '', rrefError: '', transpose: '' }
     try {
-      const matrix = parseMatrixInput(matrixText)
-      out.det = formatNumber(determinant(matrix))
+      const typed = parseMatrixTokens(matrixText)
+      const matrix = typed.map((row) => row.map(Number))
+      const det = determinant(matrix, typed)
+      const magnitude = Math.abs(det)
+      out.det = magnitude > 0 && magnitude < 1
+        ? det.toLocaleString(undefined, { maximumSignificantDigits: 12, notation: magnitude < 1e-6 ? 'scientific' : 'standard' })
+        : formatNumber(det)
       try {
-        out.inverse = formatMatrix(inverse(matrix))
+        out.inverse = formatMatrix(inverse(matrix, typed))
       } catch (error) {
         out.inverseError = errorText(error, 'The inverse is unsupported for this matrix.')
       }
@@ -221,7 +236,9 @@ export default function App() {
       out.squareError = errorText(error, 'Matrix input is unsupported.')
     }
     try {
-      out.rref = formatMatrix(rref(parseMatrixInput(rrefText)))
+      const matrix = parseMatrixInput(rrefText)
+      out.transpose = transpose(matrix).map(row => row.join(', ')).join('; ')
+      out.rref = formatMatrix(rref(matrix))
     } catch (error) {
       out.rrefError = errorText(error, 'Matrix input is unsupported.')
     }
@@ -261,11 +278,10 @@ export default function App() {
   }, [financePv, financeRate, financePeriods, financePmt])
 
   const unitOutput = useMemo(() => {
-    if (unitValue.trim() === '') return { ok: false, value: null, error: 'Enter a value to convert.' }
-    const value = Number(unitValue)
-    if (!Number.isFinite(value)) return { ok: false, value: null, error: 'Unit value must be numeric.' }
+    const token = unitValue.trim()
+    if (token === '') return { ok: false, value: null, error: 'Enter a value to convert.' }
     try {
-      return { ok: true, value: convertUnit(value, unitFrom, unitTo), error: '' }
+      return { ok: true, value: convertUnit(token, unitFrom, unitTo), error: '' }
     } catch (error) {
       return { ok: false, value: null, error: errorText(error, 'Unsupported conversion.').replace(/\b(f|c)\b/g, (unit) => unitLabel(unit)) }
     }
@@ -408,8 +424,8 @@ export default function App() {
           <label>Square matrix rows
             <input aria-label="Square matrix rows" value={matrixText} onChange={(event) => setMatrixText(event.target.value)} placeholder="1, 2; 3, 4" />
           </label>
-          <label>RREF matrix rows
-            <input aria-label="RREF matrix rows" value={rrefText} onChange={(event) => setRrefText(event.target.value)} placeholder="1, 2, 5; 3, 4, 11" />
+          <label>Transpose and RREF matrix rows
+            <input value={rrefText} onChange={(event) => setRrefText(event.target.value)} placeholder="1, 2, 5; 3, 4, 11" />
           </label>
         </div>
         <div className="module-results">
@@ -418,6 +434,7 @@ export default function App() {
             <p>Inverse</p>{matrixOutput.inverseError ? <p role="alert" data-testid="matrix-inverse">{matrixOutput.inverseError}</p> : <pre data-testid="matrix-inverse">{matrixOutput.inverse}</pre>}
           </>}
           <p>RREF</p>{matrixOutput.rrefError ? <p role="alert" data-testid="matrix-rref">{matrixOutput.rrefError}</p> : <pre data-testid="matrix-rref">{matrixOutput.rref}</pre>}
+          {matrixOutput.transpose && <><p>Transposed rows</p><pre data-testid="matrix-transpose">{matrixOutput.transpose}</pre></>}
         </div>
       </article>}
       {panel === 'stats' && <article className="module-card" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats">

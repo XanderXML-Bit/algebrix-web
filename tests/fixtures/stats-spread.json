@@ -1,0 +1,16 @@
+[
+  {"name": "ordinary pair", "input": ["0", "1"], "population": 0.5, "sample": 0.7071067811865476},
+  {"name": "exactly translated pair", "input": ["4503599627370496", "4503599627370497"], "population": 0.5, "sample": 0.7071067811865476},
+  {"name": "reversed translated pair", "input": ["4503599627370497", "4503599627370496"], "population": 0.5, "sample": 0.7071067811865476},
+  {"name": "negative translated pair", "input": ["-4503599627370497", "-4503599627370496"], "population": 0.5, "sample": 0.7071067811865476},
+  {"name": "ordinary Stats example", "input": ["2", "4", "4", "4", "5", "5", "7", "9"], "population": 2.0, "sample": 2.138089935299395},
+  {"name": "mixed signs with a repeat", "input": ["-8", "-4", "3", "-8", "1"], "population": 4.534313619501853, "sample": 5.06951674225463},
+  {"name": "reordered mixed signs", "input": ["3", "-8", "1", "-8", "-4"], "population": 4.534313619501853, "sample": 5.06951674225463},
+  {"name": "translated mixed signs", "input": ["4503599627370488", "4503599627370492", "4503599627370499", "4503599627370488", "4503599627370497"], "population": 4.534313619501853, "sample": 5.06951674225463},
+  {"name": "reordered translated mixed signs", "input": ["4503599627370499", "4503599627370488", "4503599627370497", "4503599627370488", "4503599627370492"], "population": 4.534313619501853, "sample": 5.06951674225463},
+  {"name": "repeated decimals", "input": ["0.1", "0.1", "0.1"], "population": 0.0, "sample": 0.0},
+  {"name": "repeated large values", "input": ["4503599627370497", "4503599627370497", "4503599627370497", "4503599627370497", "4503599627370497", "4503599627370497", "4503599627370497", "4503599627370497"], "population": 0.0, "sample": 0.0},
+  {"name": "large singleton", "input": ["4503599627370497"], "population": 0.0, "sample": null},
+  {"name": "binary64 input collision", "input": ["9007199254740992", "9007199254740993"], "population": 0.0, "sample": 0.0},
+  {"name": "large spread", "input": ["-1000000000000", "2", "1000000000001"], "population": 816496580928.1343, "sample": 1000000000000.5}
+]

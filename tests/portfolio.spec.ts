@@ -3,6 +3,23 @@ import AxeBuilder from '@axe-core/playwright'
 import { writeFileSync } from 'node:fs'
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+  for (const [input, expected] of [
+    ['1000000000000000128, 1; 2000000000000000256, 2', '0'],
+    ['1000000000000000128, 1000000000000000000; 1, 1', '128'],
+    ['1000000000000000128, 0.125; 1000000000000000000, 0.125', '16'],
+    ['1e23, 1; 3e23, 3', '0'],
+    ['100000000000000000000000, 1; 300000000000000000000000, 3', '0'],
+    ['1e22, 1; 7e22, 7', '0'],
+  ]) {
+    test(`renders exact determinant ${expected} for ${input} at ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/')
+      await page.getByRole('tab', { name: 'matrix', exact: true }).click()
+      await page.getByLabel('Square matrix rows', { exact: true }).fill(input)
+      await expect(page.getByTestId('matrix-det')).toHaveText(`Determinant: ${expected}`)
+    })
+  }
+
   test(`production flows, assets and accessibility at ${viewport.width}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport)
     const errors: string[] = []

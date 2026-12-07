@@ -22,4 +22,17 @@ describe('all-in-one calculator toolkits', () => {
     expect(convertUnit(32, 'f', 'c')).toBe(0)
     expect(financeFutureValue({ pv: 1000, rate: 0.05, periods: 2 })).toBeCloseTo(1102.5, 2)
   })
+
+  it.each<[string, number]>([
+    ['2345.6789012499999999999999999999', 2.3456789012],
+    ['-2345.6789012499999999999999999999', -2.3456789012],
+    ['2345.67890125', 2.3456789013],
+    ['-2345.67890125', -2.3456789013],
+  ])('rounds %s g using its decimal token', (token: string, expected: number) => {
+    expect(convertUnit(token, 'g', 'kg')).toBe(expected)
+  })
+
+  it.each(['1e309', '-Infinity'])('rejects nonfinite Unit input %s', (token: string) => {
+    expect(() => convertUnit(token, 'g', 'kg')).toThrow('Unit value must be numeric.')
+  })
 })

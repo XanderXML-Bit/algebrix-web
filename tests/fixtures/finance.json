@@ -1,0 +1,130 @@
+[
+  {
+    "name": "tiny deposit",
+    "args": {
+      "pv": 100,
+      "rate": 1e-18,
+      "periods": 12,
+      "pmt": 25
+    },
+    "expected": "400.0000000000"
+  },
+  {
+    "name": "tiny negative withdrawal",
+    "args": {
+      "pv": 100,
+      "rate": -1e-18,
+      "periods": 12,
+      "pmt": -25
+    },
+    "expected": "-200.0000000000"
+  },
+  {
+    "name": "small representable increment",
+    "args": {
+      "pv": 100,
+      "rate": 1e-12,
+      "periods": 365,
+      "pmt": -25
+    },
+    "expected": "-9025.0000016243"
+  },
+  {
+    "name": "half period at the smallest positive rate",
+    "args": {
+      "pv": 100,
+      "rate": 5e-324,
+      "periods": 0.5,
+      "pmt": 25
+    },
+    "expected": "112.5000000000"
+  },
+  {
+    "name": "interest on tiny-rate payments",
+    "args": {
+      "pv": 0,
+      "rate": 1e-18,
+      "periods": 100000,
+      "pmt": 100000000
+    },
+    "expected": "10000000000000.4999950000"
+  },
+  {
+    "name": "tiny negative rate on principal",
+    "args": {
+      "pv": 10000000000000,
+      "rate": -1e-18,
+      "periods": 100000
+    },
+    "expected": "9999999999999.0000000000"
+  },
+  {
+    "name": "ordinary deposit",
+    "args": {
+      "pv": 100,
+      "rate": 0.05,
+      "periods": 12,
+      "pmt": 25
+    },
+    "expected": "577.5137956133"
+  },
+  {
+    "name": "ordinary withdrawal",
+    "args": {
+      "pv": 100,
+      "rate": -0.03,
+      "periods": 12,
+      "pmt": -25
+    },
+    "expected": "-185.7471297376"
+  },
+  {
+    "name": "zero rate",
+    "args": {
+      "pv": 100,
+      "rate": 0.0,
+      "periods": 12,
+      "pmt": 25
+    },
+    "expected": "400.0000000000"
+  },
+  {
+    "name": "zero periods",
+    "args": {
+      "pv": 100,
+      "rate": 0.05,
+      "periods": 0,
+      "pmt": -25
+    },
+    "expected": "100.0000000000"
+  },
+  {
+    "name": "payment omitted",
+    "args": {
+      "pv": 1000,
+      "rate": 0.05,
+      "periods": 2
+    },
+    "expected": "1102.5000000000"
+  },
+  {
+    "name": "fractional periods",
+    "args": {
+      "pv": 100,
+      "rate": 0.21,
+      "periods": 2.5,
+      "pmt": 25
+    },
+    "expected": "233.7307619048"
+  },
+  {
+    "name": "fractional periods at zero rate",
+    "args": {
+      "pv": 100,
+      "rate": 0.0,
+      "periods": 2.5,
+      "pmt": -25
+    },
+    "expected": "37.5000000000"
+  }
+]
