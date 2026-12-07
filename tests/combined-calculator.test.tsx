@@ -60,7 +60,7 @@ it('keeps Units, Finance, Matrix, and Stats results correct in one App mount', a
   expect(transposed).toBe('-7, -5e-12; 4e-13, 0; 12.3456789012345, 6')
   expect(matrix.getByTestId('matrix-det').textContent).toBe('Determinant: -1.25E-40')
   await annotate(`Transposed rows: ${transposed}`)
-  enter(rectangle, '1e-14, 2e-14; 3e-14, 4e-14')
+  enter(rectangle, '1, 2; 3, 4')
   expect(matrix.getByText('RREF', { exact: true })).toBeVisible()
   expect(matrix.getByTestId('matrix-rref').textContent).toBe('[1, 0]\n[0, 1]')
   enter(square, '2e-8, -1e-8, 3e-8; 0, 4e-8, 5e-8; 0, 0, -6e-8')

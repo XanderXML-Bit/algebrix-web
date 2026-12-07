@@ -10,6 +10,10 @@ function clean(value: number): number {
   return Object.is(rounded, -0) ? 0 : rounded
 }
 
+function cleanMatrix(matrix: Matrix): Matrix {
+  return matrix.map((row) => row.map(clean))
+}
+
 function requireSquare(matrix: Matrix, what: string) {
   const rows = matrix.length
   const cols = matrix[0]?.length ?? 0
@@ -78,54 +82,33 @@ export function transpose(matrix: Matrix): Matrix {
 }
 
 export function rref(input: Matrix): Matrix {
-  // Normalize rows before elimination so the pivot test does not depend on their units.
-  const matrix = input.map(row => {
-    const max = row.reduce((m, x) => Math.max(m, Math.abs(x)), 0)
-    if (max === 0) return row.slice()
-    // Math.log2 can round a value just below a power of two up to its exponent.
-    const scale = 2 ** Math.min(1023, Math.floor(Math.log2(max)))
-    const divisor = max < scale ? scale / 2 : scale
-    return row.map(x => x / divisor)
-  })
-  const rows = matrix.length
-  const cols = matrix[0]?.length ?? 0
-  const tolerance = Number.EPSILON * Math.max(rows, cols)
-  // For each entry, the size of the terms that were combined to make it. Rounding error is
-  // relative to these terms, so an entry is noise only when it is tiny next to them. A column
-  // maximum is the wrong yardstick: a large entry elsewhere in a row shrinks the whole row
-  // during normalization, and an untouched genuine pivot would then look like noise.
-  const sizes = matrix.map(row => row.map(Math.abs))
-  let r = 0
-  for (let col = 0; col < cols && r < rows; col += 1) {
-    // The largest entry that is not rounding noise.
-    let pivot = -1
-    for (let i = r; i < rows; i += 1) {
-      const value = Math.abs(matrix[i][col])
-      if (value > tolerance * sizes[i][col] && (pivot < 0 || value > Math.abs(matrix[pivot][col]))) pivot = i
+  const matrix = input.map((row) => row.slice())
+  let lead = 0
+  const rowCount = matrix.length
+  const colCount = matrix[0]?.length ?? 0
+  for (let r = 0; r < rowCount; r += 1) {
+    if (lead >= colCount) return cleanMatrix(matrix)
+    let i = r
+    while (Math.abs(matrix[i][lead]) < 1e-12) {
+      i += 1
+      if (i === rowCount) {
+        i = r
+        lead += 1
+        if (lead === colCount) return cleanMatrix(matrix)
+      }
     }
-    if (pivot < 0) {
-      for (let i = r; i < rows; i += 1) matrix[i][col] = 0
-      continue
+    ;[matrix[i], matrix[r]] = [matrix[r], matrix[i]]
+    const divisor = matrix[r][lead]
+    matrix[r] = matrix[r].map((value) => value / divisor)
+    for (let j = 0; j < rowCount; j += 1) {
+      if (j !== r) {
+        const factor = matrix[j][lead]
+        matrix[j] = matrix[j].map((value, col) => value - factor * matrix[r][col])
+      }
     }
-    ;[matrix[r], matrix[pivot]] = [matrix[pivot], matrix[r]]
-    ;[sizes[r], sizes[pivot]] = [sizes[pivot], sizes[r]]
-    const divisor = matrix[r][col]
-    matrix[r] = matrix[r].map(x => x / divisor)
-    sizes[r] = sizes[r].map(x => x / Math.abs(divisor))
-    for (let i = 0; i < rows; i += 1) {
-      if (i === r || matrix[i][col] === 0) continue
-      const factor = matrix[i][col]
-      // The multiplier carries the rounding error of the terms that made it. When it is a
-      // cancellation residual (a duplicate row), its size is that of those terms, not its value,
-      // so whatever it carries into other columns stays recognizable as noise.
-      const factorSize = Math.max(Math.abs(factor), sizes[i][col])
-      matrix[i] = matrix[i].map((x, j) => x - factor * matrix[r][j])
-      sizes[i] = sizes[i].map((x, j) => x + factorSize * sizes[r][j])
-    }
-    r += 1
+    lead += 1
   }
-  // Round by significant digits. Decimal-place rounding erases small free coefficients.
-  return matrix.map(row => row.map(x => Number.isInteger(x) ? x || 0 : Number(x.toPrecision(15))))
+  return cleanMatrix(matrix)
 }
 
 export function statsSummary(values: number[]) {

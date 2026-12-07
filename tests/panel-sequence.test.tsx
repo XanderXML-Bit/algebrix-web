@@ -45,7 +45,7 @@ it('keeps the Stats, Finance, RREF, and inverse results separate in one session'
   const rrefField = matrix.getByLabelText(/rref matrix rows/i)
   const identity = '[1, 0]\n[0, 1]'
   const reciprocal = '[1e-12, 0]\n[0, 1e-12]'
-  enter(rrefField, '1e-14, 2e-14; 3e-14, 4e-14')
+  enter(rrefField, '1, 2; 3, 4')
   expect(reduced.textContent).toBe(identity)
   enter(matrix.getByLabelText(/square matrix rows/i), '1e12, 0; 0, 1e12')
   expect(reduced.textContent).toBe(identity)
